@@ -1,0 +1,3 @@
+= Design Documents
+
+Issue #42 - https://github.com/Terracotta-OSS/terracotta-core/wiki/Design:-Cross-entity-invocation-service[Cross-entity invocation service]: Describes how to allow entities to call each other, or themselves, in a way which will be correctly replicated and ordered as other invocations from clients.
