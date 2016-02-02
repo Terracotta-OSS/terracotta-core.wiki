@@ -30,11 +30,17 @@ Message2 is sent to EntityB, asking it to clear the in-memory state of EntityA.
 The global order is Message1 and then Message2.
 
 Different entities run in different concurrency key spaces so, even though both entities want to run single-threaded, the server schedules these invocations to run concurrently (relative to each other).
+
+image:images/InterEntityMessenger/queues_1.png[title="Concurrent Queues"]
+
 This now creates 3 different possible states:
 
-. Message1 completes before Message2:  EntityA now has 0 elements in its map
-. Message2 completes before Message1:  EntityA now has 1 element in its map
-. Message1 and Message2 both attempt to access the underlying map at the same time, thus corrupting it or causing unexpected exceptions to be thrown.
+. Message1 completes before Message2:  EntityA now has 0 elements in its map. +
+image:images/InterEntityMessenger/queues_2.png[title="Message1 first"]
+. Message2 completes before Message1:  EntityA now has 1 element in its map. +
+image:images/InterEntityMessenger/queues_3.png[title="Message2 first"]
+. Message1 and Message2 both attempt to access the underlying map at the same time, thus corrupting it or causing unexpected exceptions to be thrown. +
+image:images/InterEntityMessenger/queues_4.png[title="Corrupt"]
 
 In the case of only one server in a stripe, this non-deterministic outcome, despite a consistent ordering and single-threaded entities, is unexpected and not acceptable.  The problem goes even further if there is a passive server receiving replicated messages.  Not only would the passive entities need to invoke the same operation, but the order of events may be different between the active and passive, thus meaning that the data model of the stripe is inconsistent.
 
@@ -71,6 +77,23 @@ The inter-entity messenger service can therefore accept a message which can be s
 Now that there is a TargetIdentifier and a MessageBuilder, registered in some third-party service, an entity wishing to send a message can use the MessageBuilder to construct the message and then ask the inter-entity messenger service to send the message to the TargetIdentifier.
 
 Internally, this means that it will be added to the normal message queues, honoring consistent global order and concurrency key, while additionally being replicated to any passives in a consistent order.
+
+=== Illustrated example
+
+We start out with 2 entities:  EntityA needs to send a message to EntityB and it will look up this entity in the Admin Service (just an example service).  EntityB starts this registration by asking the Messenger Service for its own TargetIdentifier: +
+image:images/InterEntityMessenger/flow_1.png[title="Fetch TargetIdentifier"]
+
+EntityB then stores this TargetIdentifier as well as a MessageBuilder (which can construct the message it expects to receive from EntityA) in the Admin Service: +
+image:images/InterEntityMessenger/flow_2.png[title="Store in Admin Service"]
+
+EntityA now looks up what EntityB has stored and uses its MessageBuilder to construct an opaque message: +
+image:images/InterEntityMessenger/flow_3.png[title="Build Message"]
+
+EntityA then looks up EntityB's TargetIdentifier (having also been stored in the Admin Service) and tells the Messenger Service to deliver the Message it previously created to the entity identified by this TargetIdentifier: +
+image:images/InterEntityMessenger/flow_4.png[title="Send to Messenger Service"]
+
+Messenger Service now adds the message to the message queue for EntityB and it is invoked as any other message: +
+image:images/InterEntityMessenger/flow_5.png[title="Invoke Message"]
 
 === Additional caveats
 
