@@ -2,8 +2,8 @@
 
 == Problem
 
-. We need a way for two entities to communicate.  An example of this would be some kind of administration entity asking another entity to drop some kind of resource.
-. We need a way for an entity to enqueue a delayed invocation on itself.  This is useful for periodic timer or asynchronous flush operations.
+. We need a way for *two entities to communicate*.  An example of this would be some kind of administration entity asking another entity to drop some kind of resource.
+. We need a way for *an entity to enqueue a delayed invocation on itself*.  This is useful for periodic timer or asynchronous flush operations.
 
 == Why can't we solve these problems directly?
 
@@ -13,9 +13,9 @@ The obvious way to communicate between entities would be for Entity A to registe
 
 There are a few reasons why this doesn't work:
 
-. No replication.  The message needs to be replicated to any passive servers and this wouldn't be visible at that level.
-. No control over concurrency key.  An entity defines how it can concurrently execute invocations via its ConcurrencyStrategy.  A call coming in from another entity would originate on a thread which is not defined by this strategy.
-. No defined global order.  All messages have a global order which is the same on all servers within a stripe.  This is important to correctly handle re-sent transactions and to ensure that a passive receives state change events in the same order observed by the active.  A call into an entity from another entity does not fit into this global order.
+. *No replication*.  The message needs to be replicated to any passive servers and this wouldn't be visible at that level.
+. *No control over concurrency key*.  An entity defines how it can concurrently execute invocations via its ConcurrencyStrategy.  A call coming in from another entity would originate on a thread which is not defined by this strategy.
+. *No defined global order*.  All messages have a global order which is the same on all servers within a stripe.  This is important to correctly handle re-sent transactions and to ensure that a passive receives state change events in the same order observed by the active.  A call into an entity from another entity does not fit into this global order.
 
 ==== Demonstration of how these problems would lead to inconsistent state between an active and a passive server
 
@@ -24,10 +24,14 @@ EntityA is a simple map-based in-memory data store.  It has operations such as p
 EntityB is an administrative entity, with knowledge of EntityA, and can be asked to tell EntityA to drop its in-memory state and go back to an empty state.
 
 Message1 is sent to EntityA, as a put, in order to store a piece of data into the map.
+
 Message2 is sent to EntityB, asking it to clear the in-memory state of EntityA.
+
 The global order is Message1 and then Message2.
-Different entities run in different concurrency key spaces so, even though both entities want to run single-threaded, the server schedules these invocations to run concurrently.
+
+Different entities run in different concurrency key spaces so, even though both entities want to run single-threaded, the server schedules these invocations to run concurrently (relative to each other).
 This now creates 3 different possible states:
+
 . Message1 completes before Message2:  EntityA now has 0 elements in its map
 . Message2 completes before Message1:  EntityA now has 1 element in its map
 . Message1 and Message2 both attempt to access the underlying map at the same time, thus corrupting it or causing unexpected exceptions to be thrown.
@@ -71,3 +75,11 @@ Internally, this means that it will be added to the normal message queues, honor
 === Additional caveats
 
 The sender cannot receive a response from this message, nor can it block on the acknowledgement that it was received or completed.  This is because we do not want to provide a mechanism for an entity to block execution within the invoke path.
+
+=== Potential extensions to handle common patterns
+
+If the need for a response is a common pattern within expected uses, it may be possible for the sender to also provide a "response message" to be scheduled on it, once the initial message completes on all servers in the stripe.
+
+The problem with doing this is that it is only safely useful as a completed acknowledgement, as opposed to an actual return path for data.  While it would be possible (and easily implemented) for the EntityResponse from the message to be returned to the sender in this response message, it isn't clear how this response would be interpreted as it is also defined within the dialect of the target which, in general, is opaque to the sender.
+
+When it completed and potentially whether or not it threw an exception may be the only kind of data which could be found, this way.
