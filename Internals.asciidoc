@@ -1,0 +1,5 @@
+= Internals
+
+This section exists to contain more in-depth details of the implementation in the hopes of explaining the high-level ideas at play.
+
+https://github.com/Terracotta-OSS/terracotta-core/wiki/Internals:-Invocation-Acknowledgements[Invocation Acknowledgements]: Explains the meaning of the acknowledgement messages sent from the server to the client while the invocation is executing on the server.
