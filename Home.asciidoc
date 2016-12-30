@@ -1,0 +1,7 @@
+Welcome to the terracotta-core wiki!
+
+Sections within the wiki:
+
+* https://github.com/Terracotta-OSS/terracotta-core/wiki/Quickstart[Quickstart] - A demonstration of how to bring up a server and client without an application
+* https://github.com/Terracotta-OSS/terracotta-core/wiki/Internals[Internals] - A section which describe the high-level design and ideas at play within the implementation
+* https://github.com/Terracotta-OSS/terracotta-core/wiki/DesignDocuments[Design Documents] - A section where we describe new changes and their implications which are too complex to capture in an issue, alone
