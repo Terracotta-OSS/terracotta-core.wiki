@@ -1,6 +1,15 @@
-Welcome to the terracotta-core wiki!
+= Introduction
 
-Sections within the wiki:
+This project contains all the components of the Terracotta multi-process server.
+
+It depends on various other Terracotta-OSS projects:
+
+* https://github.com/Terracotta-OSS/terracotta-apis[Terracotta APIs] for the API it implements
+* https://github.com/Terracotta-OSS/terracotta-configuration[Terracotta Configuration] for the server config schema and parsing mechanism
+* https://github.com/Terracotta-OSS/galvan[Galvan] for the common testing system for which it provides a plugin (so that Galvan tests can install the server kit)
+
+
+= Wiki Table of Contents
 
 * https://github.com/Terracotta-OSS/terracotta-core/wiki/Quickstart[Quickstart] - A demonstration of how to bring up a server and client without an application
 * https://github.com/Terracotta-OSS/terracotta-core/wiki/Internals[Internals] - A section which describe the high-level design and ideas at play within the implementation
